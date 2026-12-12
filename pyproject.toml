@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pool-shot-forecaster"
+version = "1.0.0"
+description = "Forecast where every pool ball stops from the first frames after the cue strike (CSC_51073 project)"
+readme = "README.txt"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "opencv-python",
+    "scipy",
+    "scikit-learn",
+    "scikit-image",
+    "pandas",
+    "matplotlib",
+    "Pillow",
+    "PyYAML",
+    "pooltool-billiards",
+]
+
+[project.optional-dependencies]
+cnn = ["torch", "torchvision"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

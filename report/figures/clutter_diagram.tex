@@ -1,0 +1,66 @@
+% How the network, the colour detector, the black-ball search and the tracker's rules work together.
+% Drawn with TikZ; input by sections/03_method.tex.
+\begin{tikzpicture}[font=\scriptsize,
+    box/.style={draw=black!60, rounded corners=2pt, fill=black!4, align=flush left, inner sep=4pt, text width=#1},
+    arr/.style={-{Stealth[length=4.5pt]}, black!70},
+    lab/.style={font=\scriptsize, black!75, inner sep=2pt}]
+  \newcommand{\ttl}[1]{{\footnotesize\bfseries #1}}
+  \newcommand{\rem}[1]{{\color{red!55!black}\itshape removes: #1}}
+  \newcommand{\itm}{\textbullet\hspace{2pt}}
+
+  % ---- the three searches of a frame ----
+  \node[box=4.2cm, anchor=north, fill=blue!6] (net) at (-5.95, 0) {%
+    \ttl{Ball network}\\[1pt]
+    Faster R-CNN with one class, ``ball''\\
+    uses shape, not colour\\
+    $\rightarrow$ boxes with a ball score $\ge 0.3$};
+  \node[box=4.2cm, anchor=north, fill=blue!6] (col) at (0, 0) {%
+    \ttl{Colour detector}\\[1pt]
+    Lab pixel classes, Hough circles, circle fit\\
+    searched in windows (where a ball is expected, where the image changed, in the network boxes)\\
+    $\rightarrow$ class, centre, radius, outline score};
+  \node[box=4.2cm, anchor=north, fill=blue!6, densely dashed] (blk) at (5.95, 0) {%
+    \ttl{Black-ball search}\\[1pt]
+    difference with the empty table (changed, dark, not blue), disc filter, RANSAC circle\\
+    one black ball, which stays in place at rest\\
+    $\rightarrow$ replaces the ``black'' of the colour detector};
+
+  \node[box=2.0cm, align=center, above=7mm of col] (frame) {raw video frame};
+  \draw[arr] (frame.south) -- (col.north);
+  \draw[arr] (frame.west) -| (net.north);
+  \draw[arr] (frame.east) -| (blk.north);
+  \draw[arr] ([yshift=-8mm]net.north east) -- node[lab, above] {windows} ([yshift=-8mm]col.north west);
+
+  % ---- the detections of the frame ----
+  \node[box=15.9cm, below=11mm of col.south, anchor=north] (det) {%
+    \ttl{Detections of the frame}\quad class, centre and outline score from the colour detector; ball score
+    $=$ score of the network box that contains the centre; the black ball from its own search};
+  \draw[arr] (net.south) -- node[lab, right] {ball score} (net.south |- det.north);
+  \draw[arr] (col.south) -- node[lab, right] {class, centre, outline score} (col.south |- det.north);
+  \draw[arr] (blk.south) -- node[lab, right] {black ball} (blk.south |- det.north);
+
+  % ---- the rules, on the table ----
+  \node[box=4.6cm, anchor=north west, fill=orange!9] (assoc) at ([yshift=-10mm]det.south west) {%
+    \ttl{Association} (Kalman filter)\\[1pt]
+    \itm outline score $< 0.42$ kept only where a track expects its ball\\
+    \itm one cue ball per frame\\
+    \itm a track takes detections of its own colour (cue: also yellow)\\
+    \itm a track that has just restarted reaches only as far as a ball can travel\\
+    \itm a ball at rest is served first\\[2pt]
+    \rem{circles on a hand, a second cue ball, jumps across the table}};
+  \node[box=4.6cm, anchor=north, fill=orange!9] (trk) at ([yshift=-10mm]det.south) {%
+    \ttl{Ball tracks}\\[1pt]
+    \itm lives at least $2$~s, detected on at least half of its frames\\
+    \itm ball score $\ge 0.3$ on the majority of the detections\\
+    \itm repairs (a jump undone when the ball is found again in place, a ball hidden by the cue, tracks
+         joined along the straight path)\\[2pt]
+    \rem{tracks of a hand or of the cue}};
+  \node[box=4.6cm, anchor=north east, fill=orange!9] (shot) at ([yshift=-10mm]det.south east) {%
+    \ttl{Shots}\\[1pt]
+    \itm a strike starts from a track at rest (spread under $8$~mm) that then moves away\\
+    \itm followed until every ball is at rest or potted\\[2pt]
+    \rem{``strikes'' by anything that was not a ball at rest}};
+  \draw[arr] (assoc.north |- det.south) -- node[lab, right] {mapped to the table, $\G\,\Hz$ at $z = \Rb$} (assoc.north);
+  \draw[arr] ([yshift=-8mm]assoc.north east) -- ([yshift=-8mm]trk.north west);
+  \draw[arr] ([yshift=-8mm]trk.north east) -- ([yshift=-8mm]shot.north west);
+\end{tikzpicture}

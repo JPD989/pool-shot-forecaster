@@ -1,0 +1,14 @@
+{
+  "video": "data/raw/10 Nov tripod/10 Nov tripod/20261110_124557_2.mp4",
+  "note": "Filmed 2026-11-10 from the DIY tripod (session 2026-11-10_redyellow_tripod). Stored in portrait (2160 x 3840, no rotation flag): rotate 90 deg counter-clockwise to get the landscape frame of the calibration. Still layout. Ball centres from C0 = near-left corner pocket, cm; x along the long cushion (L), y along the short cushion (W). Tape check: cue and red_near_cue are 4.6 cm apart but touching balls are 4.92 cm apart (R_obj + R_cue), so the tape is good to about 3 mm.",
+  "rotation": "ccw90",
+  "tape_cm": {
+    "yellow_near_cushion": [32.0, 2.7],
+    "black": [3.8, 97.2],
+    "red_near_cue": [52.4, 49.7],
+    "cue": [57.0, 49.5],
+    "yellow_near_red": [120.6, 26.5],
+    "red_near_yellow": [117.0, 30.0],
+    "red_alone": [146.0, 57.7]
+  }
+}

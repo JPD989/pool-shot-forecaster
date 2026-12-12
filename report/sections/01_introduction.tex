@@ -1,0 +1,46 @@
+\section{Problem and motivation}
+\label{sec:intro}
+
+A pool shot is decided in the first instant. Once the cue has left the ball, mechanics fixes where every ball
+will go. A player reads this with experience. We ask whether a phone camera can do the same. The task is to
+\emph{predict, from the first few frames after the cue strike, where every ball will roll and stop, and to
+draw the prediction on the video before it happens} (Fig.~\ref{fig:teaser}). The system works on recorded video.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.74\linewidth]{teaser_frame.jpg}
+  \caption{The task. A frame of our video $0.13$~s after the strike (8 frames), before the balls touch, with
+  the forecast made from these 8 frames drawn on it. The drawing shows the paths, the contact and the cushion
+  bounce to come, and the rest positions (crosshairs). On this shot the cue ball stopped $7.7$~cm and the yellow ball $4.1$~cm from the forecast.}
+  \label{fig:teaser}
+\end{figure}
+
+Each stage has its own difficulty. The geometry must be metric, because the simulation works in metres. A homography
+fitted to the cushions gives a top view, but ball centres are below its plane, which with an oblique
+camera shifts every ball by one to two centimetres. The detection
+must cope with lamp glare, shadows, balls touching each other, and above all the player's hands and cue over
+the table. The tracking must give the events of a shot, since the forecast needs the instant of the strike
+and scoring it needs to know when every ball has stopped or dropped into a pocket.
+The prediction itself has a limit. A shot is a chain of collisions, and each collision amplifies a small error of direction, so how far ahead a shot can be predicted
+is part of the question.
+
+We measure a forecast by the distance, in centimetres, between the
+predicted final position of each ball that moved and the position where our own tracker sees
+it stop, as a function of the number $N$ of frames used after the detected strike. This reference is right
+to under a centimetre against a tape measure
+(Sec.~\ref{sec:res-geometry}). We also report the error just after each successive event a ball goes through, which shows
+\emph{where} a forecast stops being reliable.
+
+The set-up is one table (playing area $2.15 \times 1.02$~m between the cushion noses), a red and yellow ball set with a
+smaller cue ball (nominal diameters $50.8$~mm for the object balls and $47.6$~mm for the cue ball), and one phone (ultra-wide lens,
+$3840 \times 2160$ pixels at $60$ frames per second) on a home-made tripod about $1.2$~m above the cloth,
+behind a long cushion. We call \emph{development video} the first shots filmed, \emph{validation video} a set of
+simple shots filmed later, and \emph{match} a full game (Table~\ref{tab:data}).
+
+This work makes four contributions.
+(1)~An image-to-table mapping from a calibrated camera and a table pose estimated on the cushion lines, which
+maps each ball centre at its true height. (2)~A colour-based detector, made twenty times faster by searching
+only where balls can be, with a small convolutional network as a guide. (3)~A tracker
+in table metres that outputs the events of a shot with sub-frame times, and rules that keep hands and cue
+out of the list of shots. (4)~A physics simulation set up with our table, two forecast methods, and a measure
+of how predictable a shot is.

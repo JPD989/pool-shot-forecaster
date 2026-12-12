@@ -1,0 +1,31 @@
+\section{Related work}
+\label{sec:related}
+
+The pinhole model with radial distortion, its calibration from views of a planar pattern
+\citep{zhang2000flexible}, the homography between a plane and its image and its estimation by the normalised
+direct linear transform are standard \citep{hartley2004multiple}. The pose of a camera from known points of a
+plane is the planar Perspective-$n$-Point problem, which has a closed-form solution \citep{collins2014ippe}.
+Robust fitting with outliers is done with RANSAC \citep{fischler1981ransac}. Our geometry stage combines
+these tools; what is specific is the reference (the cushion noses, the only straight and measurable features
+of a table) and the mapping at the height of the ball centres.
+
+Most earlier vision systems for cue sports were built for pool-playing robots with a camera fixed overhead
+\citep{long2004roboticpool,nierhoff2011pool}. There the balls are located in a calibrated top view, where the
+ball-height problem is small because the camera looks straight down. On the planning side, computer players
+such as PickPocket \citep{smith2007pickpocket} search over shots with a simulator and model the execution
+error as noise on the shot parameters. We work in the opposite direction, from an oblique phone video to the
+shot, and meet the same sensitivity as a limit on prediction.
+
+For detection, colour clustering with k-means \citep{lloyd1982kmeans} followed by a Hough circle search
+\citep{duda1972hough} is a classical route when the objects are few and their colours known; learned
+detectors such as Faster R-CNN \citep{ren2015faster} and YOLO \citep{redmon2016yolo} have replaced it in
+general. For tracking, a Kalman filter \citep{kalman1960new} with a constant-velocity model and
+nearest-neighbour association inside a chi-square gate \citep{barshalom2001estimation} is enough for a
+handful of rigid balls on a plane.
+
+On the physics side, the motion of a ball on cloth (sliding, then rolling), ball--ball collisions and cushion rebounds
+\citep{han2005cushion} have closed-form models, and event-based simulators jump from one event to the next
+instead of integrating in small time steps \citep{leckie2006event}. We use \emph{pooltool}
+\citep{kiefl2024pooltool}, an open-source simulator of this kind, and fit shot parameters with the simplex
+method of \citet{nelder1965simplex}, which needs no derivative, as the simulated outcome is not a smooth
+function of the shot.

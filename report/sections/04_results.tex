@@ -1,0 +1,225 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Data}
+
+All videos were filmed by us on one table with one phone (Table~\ref{tab:data}). The physical parameters and
+the rules against hands and cue were set on the videos other than the match. No forecast was computed on the match before the final run, which was made once, with everything fixed.
+
+The validation video and the match were not played in the same way.
+On the validation video we played for the measurement, with simple and gentle shots, no fast ball, and one to
+three balls moving. One parameter of the simulation (Appendix~\ref{app:physics}) and the rules against hands and cue
+(Appendix~\ref{app:tracker}) were chosen on this video, so its results are somewhat optimistic. The match is a real game, played with no constraint for the camera
+or for the pipeline, with the break, hard shots, clusters of balls, players leaning over the table, and
+sixteen balls at the start.
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Session & Content & Camera & Used for \\
+    \midrule
+    Nov.~6       & checkerboard, 907 views                         & handheld       & camera calibration \\
+    Nov.~6--10   & 5 still layouts, 4 to 7 tape-measured balls     & hand, chair, tripod & geometry accuracy \\
+    Nov.~10      & shots, $144$~s ($8\,610$ frames); empty table    & tripod         & development \\
+    Dec.~2       & single-ball rolls and simple shots, 3 videos    & tripod         & physics measurements \\
+    Dec.~2       & simple shots, $7$~min, 1 to 3 balls move        & tripod         & validation \\
+    Nov.~27      & a full match, $25.5$~min ($91\,896$ frames), 16 balls & tripod    & test, forecast run once \\
+    \bottomrule
+  \end{tabular}
+  \caption{The data.}
+  \label{tab:data}
+\end{table}
+
+\subsection{Geometry}
+\label{sec:res-geometry}
+
+We placed balls on the table, measured their centres from a corner with a tape, and
+compared with the positions obtained from the image in three ways: one homography fitted to the four nose
+corners of the raw image, the same after undistortion, and the height-aware mapping $\Hz$ at $z = \Rb$
+(Table~\ref{tab:geometry}). The single homography is wrong by $1.4$ to $2.1$~cm, and its errors point
+towards the camera (mean $-1.2$ to $-1.6$~cm along $y$), as Eq.~\eqref{eq:parallax} predicts for points
+$9.6$~mm below the nose plane (Fig.~\ref{fig:tape}). Undistortion alone changes little. The height-aware mapping brings the error to $0.7$--$0.8$~cm in four of the five
+cases ($1.2$~cm on the tripod with the test detector). What remains comes from the measurement with the tape, from the detector (one pixel is $1.1$ to $3.0$~mm
+on the ball plane, from the near to the far cushion) and from the shift discussed below.
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Set-up & balls & one homography & + undistortion & $\Hz$ at $z = \Rb$ & spread \\
+    \midrule
+    photo, handheld                              & 4 & 2.10 & --   & \textbf{0.70} & -- \\
+    video, phone on a chair                      & 4 & 1.38 & 1.30 & \textbf{0.66} & 1.4 \\
+    video, handheld, shutter $1/250$~s           & 6 & 1.49 & 1.36 & \textbf{0.73} & 0.7 \\
+    video, tripod, test detector                 & 6 & 1.91 & 2.01 & \textbf{1.16} & 0.1 \\
+    video, tripod, the project's detector        & 7 & 1.37 & 1.48 & \textbf{0.78} & 0.1 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Error of the ball positions against the tape (cm, root mean square over the balls of each
+  ball's median over frames), and spread of the positions from frame to frame. The first four rows use a
+  simple test detector written for the geometry tests; the last row uses the detector of the pipeline on the
+  same tripod video.}
+  \label{tab:geometry}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[c]{0.56\linewidth}
+    \includegraphics[width=\linewidth]{tape_vectors.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.41\linewidth}
+    \caption{Tripod layout seen from above, with the error of each tape-measured ball drawn ten times longer
+    than it is. With one homography (red) every ball is pulled towards the camera. The mapping at the ball-centre
+    height (blue) removes most of the shift; $0.5$ to $0.9$~cm remains on the balls in the middle of the table.}
+    \label{fig:tape}
+  \end{minipage}
+\end{figure}
+
+
+
+On the tripod session the balls in the middle of the table are still $0.5$ to $0.9$~cm too close to the
+camera after the height-aware mapping, with either detector (Fig.~\ref{fig:tape}). The shift is visible in
+the image, so it does not come from the detection, and changing the nose height or the table width within
+their measurement error does not remove it. The shift remains unexplained; a systematic error of this size in our measurements with the tape cannot be
+excluded.
+
+\subsection{Detection}
+\label{sec:res-detection}
+
+We did not label every ball by hand, so instead of a precision and a recall per class we report what can be
+measured without labels.
+
+The centres of the colour detector are right to $0.78$~cm against the tape
+(Table~\ref{tab:geometry}, last row), and they repeat better than that. Between
+the shots of the validation video every ball is at rest. Over $55\,633$ detections, a centre is $0.6$~mm
+(median) from its median over the surrounding second, and within $2.5$~mm nine times out of ten. The
+$\sigma_z = 2$~mm given to the tracker, which would allow $4.3$~mm, is therefore on the safe side. The exception is the cue ball. Where it images as
+an elongated ellipse, at one end of the table and along the near cushion, the circle fit alternates between
+two solutions about $12$~mm apart; $3.4\,\%$ of its detections at rest are $8$ to $20$~mm off, against
+$0.1\,\%$ for the other balls.
+
+On the validation video ($23\,587$ frames processed), along the 14 tracks that the pipeline keeps as balls,
+a ball has a detection on $98.1\,\%$ of the frames of its track (from $99.9\,\%$ for the black ball to
+$96.2\,\%$ for the cue ball). This is an upper bound of
+the recall, since a ball missed for more than a second ends its track. The cue ball is on the table for
+nearly the whole video (it is potted once), and its track has a detection on $92.7\,\%$ of all the frames. It is missed
+in stretches, in the places where its circle fit is unstable. The class is wrong mostly
+in one case, when the white cue ball, blurred just after the strike, is read as yellow. On the still layout of the
+tripod session, touching pairs are separated and the cue ball is found on 22 of 22 frames, but the black
+ball, which lies next to a pocket, on one frame only, against 22 of 22 for the background-subtraction search
+of Sec.~\ref{sec:detection}. On the match that search finds the black ball on 233 of 237 sampled frames,
+with no false detection.
+
+On the $1\,130$ test images of the three public sets, the network of the first stage has a precision of $0.967$ and
+a recall of $0.973$, a box being right when it
+overlaps a labelled ball with an intersection over union of at least $0.5$. During the last stage, the F1
+score on 120 public validation images rose from $0.909$ to $0.962$. No frame of our table was held out from that
+stage, so these scores say that the network did not forget the public images, not how good it is on our
+table. For that we have only the 60 frames of the development video, checked by hand, on which its input size
+and threshold were chosen. There the network boxes 246 of the 246 real
+balls found by the colour detector. Two limits
+appeared later. On the match it boxes the black ball when it stands alone (19 of 23 sampled frames) but not
+when it touches another ball, and on the validation video some detections on the hand get a ball score close
+to 1, so the rules of the tracker are still needed (Sec.~\ref{sec:res-tracking}).
+
+The speed was measured on a stretch of 540 frames with a shot. The full search takes $5.2$~s per frame, the window search with the
+colour lookup $0.59$~s, and the window search guided by the network $0.25$~s, about twenty times faster; with
+six processes a frame costs $0.13$~s of wall time. The tracker finds the same ball tracks and the same
+events in the three cases (Appendix~\ref{app:detection}).
+
+\subsection{Tracking and shots}
+\label{sec:res-tracking}
+
+Two physical checks of the tracker need no tape. At the instant found for a cue-to-red collision, the two
+tracked centres are within a millimetre of touching, and at the cushion bounces the centre is on average
+within $2.2$~mm of the distance at which a ball touches the nose.
+
+On the validation video, the false cue-ball detections on the player's hand did less damage than what the
+tracker did with them. A filter that had just restarted accepted detections half a metre away, and the
+cue-ball track took those of a red ball. With the last three rules of Appendix~\ref{app:tracker}, the scored
+shots of that video go from 15 to 20 and every strike we labelled by hand is found.
+
+The pipeline finds 22 strikes on the validation video, all on the cue ball, of which 20 can be scored, and
+49 on the match, of which 40 can be scored. With 16 balls on the table the tracks fragment, and four of
+the 40 scored shots are attributed to a ball that is not the cue ball.
+
+\subsection{Forecast}
+\label{sec:res-forecast}
+
+Figure~\ref{fig:frames} gives the main result, the error on the final positions against the number of
+frames seen (numbers in Table~\ref{tab:forecast}, Appendix~\ref{app:examples}). The reference is the forecast
+that nothing moves, whose error is the distance travelled by the balls, aggregated like the two methods. From the first 8 frames after the detected
+strike ($0.13$~s), method A is at $36$~cm on the simple shots and $43$~cm on the match, against $61$ and $59$~cm for the reference. After half a second it is at $22$~cm on the simple shots and $37$~cm on the match.
+From about one second on, method B is clearly better. Once
+the balls have separated, simulating their tracked motion leaves $3$ to $5$~cm at three seconds, on both
+videos. Method A, which must explain the whole shot with one strike, stays at $11$ and $23$~cm.
+
+Without the four scored shots of the match whose struck ball is not the cue ball
+(Sec.~\ref{sec:res-tracking}), the errors on the match change by at most $4$~cm and the conclusions are the same.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{forecast_vs_frames.pdf}
+  \caption{Error on the final positions against the number of frames seen after the strike. The line is the
+  median over shots and the band the quartiles. The dotted line is the forecast that nothing moves.}
+  \label{fig:frames}
+\end{figure}
+
+The final error mixes easy and hard balls. Figure~\ref{fig:events} (left) follows each ball through its own
+events instead. Just after its first collision or cushion, a ball is $6$~cm from the forecast made at 8
+frames, on both videos, about one ball diameter ($5$~cm). The error then grows with each event, to $18$, $32$ and
+$44$~cm on the match. This is also why the match is harder than the simple shots. On average $3.1$ balls move per shot (up to 10) against
+$2.2$, and they go through more events.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{events_sensitivity.pdf}
+  \caption{Left: distance between the forecast (method A, 8 frames) and the tracked ball just after the
+  ball's $k$-th event; median, quartiles and number of cases. Right: in the simulator, change of the final
+  positions when the cue direction of a fitted shot is turned by a small angle (six shots of the development
+  video).}
+  \label{fig:events}
+\end{figure}
+
+How predictable is a shot?
+Figure~\ref{fig:events} (right) answers within the simulator, with no measurement involved. Around the shot
+that best fits each of six real shots, turning the cue direction by $0.1^\circ$ moves the final positions by
+about $40$~cm (median), once a ball has had a collision and two or three cushions. From the frames before the
+first collision, we know the direction to $0.1$--$1.1^\circ$ (the uncertainty of the line fitted to the
+positions of the struck ball). The error of the early forecast is therefore
+mostly not a tracking error that better detection would remove. After three or four events the result is no
+longer determined by what the first frames can tell.
+
+Figure~\ref{fig:shot0} shows a shot on which the forecast holds, the shot of Fig.~\ref{fig:teaser}.
+Figure~\ref{fig:matchshot} shows how a forecast fails. After 32 frames, method B places the cue ball to
+$7$~cm but sends the yellow ball into a side pocket. The real ball stays on the table and, $1.9$~s after
+the strike, hits a red ball that the forecast leaves at rest and that rolls $127$~cm. After 96 frames, still
+before that collision, the same method is within $7$~cm on the three balls. The large error comes from one
+wrong event and what follows it.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{shot0_forecast.png}
+  \caption{The shot of Fig.~\ref{fig:teaser} seen from above (axes in metres), with the forecast of both
+  methods after 8, 32 and 96 frames. The title of each panel gives the error of the shot.}
+  \label{fig:shot0}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{match_shot_example.jpg}
+  \caption{A shot of the match, as drawn by the pipeline at the end of the shot (camera view and plan view),
+  with the forecast of method B after 32 frames. Solid lines and rings are the real paths and rest positions,
+  dashed ones the forecast.}
+  \label{fig:matchshot}
+\end{figure}
+
+A pocket call is a harder test than a distance, since a pocket mouth is $13$~cm wide at a corner and $15$~cm at a side (the simulator's standard pocket). After half a
+second method A calls the right outcome for 2 of the 7 balls that it pots or that are really potted on the
+validation video, and for 3 of 13 on the match. Early pocket calls are not reliable.
+
+The study has limits. It uses one table, one ball set and one camera position per session. The simulator gives all balls the same radius and mass, while our cue ball is smaller and lighter; the spin given by the cue cannot be observed in the first
+frames. The pockets have the simulator's standard shape, and the table is not perfectly
+flat, which we did not model. On the match the error of both methods rises at
+$N = 12$, which we could not explain.

@@ -1,0 +1,84 @@
+% Pool Shot Forecaster: final report, CSC_51073 Image Analysis and Computer Vision.
+% Compile:  tectonic main.tex        (or: latexmk -pdf main, or upload the folder to Overleaf)
+% Figures:  figures/
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\graphicspath{{figures/}}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlist{leftmargin=*,itemsep=0pt,topsep=2pt,parsep=1pt}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-2.0ex \@plus -.6ex \@minus -.2ex}{0.9ex \@plus .2ex}{\normalfont\Large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.5ex \@plus -.5ex \@minus -.2ex}{0.6ex \@plus .2ex}{\normalfont\large\bfseries}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{0.9ex \@plus .4ex \@minus .2ex}{-0.8em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+% ---- authors ----------------------------------------------------------------------------------------
+\newcommand{\authorone}{Nicolas El Bourji}
+\newcommand{\authortwo}{Jean Paul Aldawaliby}
+
+% ---- notation ----------------------------------------------------------------------------------------
+\newcommand{\K}{\mathbf{K}}
+\newcommand{\R}{\mathbf{R}}
+\newcommand{\Hz}{\mathbf{H}_z}
+\newcommand{\G}{\mathbf{G}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\Rb}{R_{\mathrm{b}}}     % ball radius
+\newcommand{\hn}{h_{\mathrm{n}}}     % height of the cushion nose
+
+\title{\vspace{-1.2cm}Pool Shot Forecaster:\\ predicting where the balls stop from the first frames of a shot}
+\author{\authorone \qquad \authortwo\\[2pt]
+        \small CSC\_51073 Image Analysis and Computer Vision, \'Ecole Polytechnique}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\begin{abstract}
+\noindent
+We film a real pool table with a phone and predict, from the first frames after the cue strikes a ball, where
+every ball will roll and stop, and we draw the predicted trajectories on the recording. The system chains a calibrated camera
+and a table pose that map image points to the table in metres at the height of the ball centres, a
+colour-based ball detector, a Kalman tracker that also finds the events of a shot
+(strike, collisions, cushion bounces, pockets), and a physics simulation started from the estimated strike or from the tracked state.
+Against tape-measured balls, this mapping brings the
+position error from $1.37$~cm with a single homography down to $0.78$~cm (root mean square). On a full match played without any constraint, on which the forecast was run once (40 shots), the median error against the tracked
+final positions is $43$~cm from the first 8 frames ($0.13$~s) and $37$~cm
+after half a second, against $59$~cm when predicting that nothing moves; simulating from the tracked state
+after three seconds leaves $5$~cm. On simple, gentle shots (20 shots) the same figures are $36$, $22$ and $3$~cm.
+The forecast is right to about $6$~cm just after a ball's first collision or cushion, and loses accuracy at each further event, since a change of $0.1^\circ$ in the
+cue direction moves the simulated final positions by tens of centimetres.
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/04_results}
+\input{sections/05_conclusion}
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\clearpage
+\appendix
+\input{sections/A_appendix}
+
+\end{document}

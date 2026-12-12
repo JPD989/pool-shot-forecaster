@@ -1,0 +1,209 @@
+\section{Camera calibration}
+\label{app:calibration}
+
+The phone was calibrated in the video mode used for filming, from videos of a $9 \times 6$ checkerboard with $24$~mm squares. In a first video the board is one to three metres
+away and covers only the centre of the image (normalised radius up to $0.31$, the image corner being at
+$1.41$), which leaves $k_1$ poorly determined ($0.015 \pm 0.009$). In the second, the board is $30$--$50$~cm away and
+swept to the edges (radius up to $0.75$). Of its 907 views, 19 blurred ones are discarded, 33 sharp ones, chosen
+to be as different from one another as possible, are used for the fit, and the 855 others are held out.
+
+All models fit the board equally well, so the choice is made on two other tests, the error on held-out
+views and a plumb-line test, in which the near and far cushion edges, straight lines that cross the whole
+frame, must be straight after undistortion. Table~\ref{tab:calibration} compares the four models on the first video, where
+a single radial coefficient gives the straightest cushions. On the second video each addition to $k_1$ was
+tested in turn. A second radial coefficient fitted freely is zero within its uncertainty
+($-0.0006 \pm 0.006$); the tangential terms improve the held-out error by $0.005$ pixel and make one cushion
+straighter and the other more bent; the full five-coefficient model loses half the inliers of the plumb-line
+test. The adopted model, fitted on the second video, is $f_x = 1572.5 \pm 4.4$, $f_y = 1573.3 \pm 3.9$ pixels,
+$(c_x, c_y) = (1911 \pm 1,\ 1050 \pm 5)$, $k_1 = 0.0140 \pm 0.0022$, with a reprojection error of $0.31$
+pixel on the views of the fit and $0.23$ pixel (median) on the held-out views.
+
+\begin{table}[h]
+  \centering\small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Distortion model & held-out error (px, median) & cushion edges after undistortion, near / far (px) \\
+    \midrule
+    none                          & --      & 1.84 / 1.16 \\
+    $k_1$                         & 0.218   & \textbf{1.52 / 0.76} \\
+    $k_1, k_2$                    & 0.217   & 1.90 / 1.58, few inliers \\
+    $k_1, k_2, k_3, p_1, p_2$     & 0.214   & unstable ($k_2 = 2.0 \pm 0.8$, $k_3 = -10 \pm 6$) \\
+    \bottomrule
+  \end{tabular}
+  \caption{The two tests of the distortion model on the first calibration video. The last column is the
+  residual of a straight-line fit to the near and far cushion edges after undistortion.}
+  \label{tab:calibration}
+\end{table}
+
+
+
+\section{Checks of the fast search and of the black-ball search}
+\label{app:detection}
+
+The three measures of Sec.~\ref{sec:detection} were checked against the full search on two stretches of the
+development video. On 540 frames with one shot, the window search gives the same three ball tracks and the
+same 11 events (times within $0.02$ frame), with ball centres $0.06$~mm apart (root mean square). On
+$2\,400$ further frames with hands over the table, the centres differ by $0.3$~mm and 23 of $12\,936$ ball
+detections are missed. With the network as a guide, the tracks and events of the first stretch are again the
+same; the centres differ by $1.4$~mm, because a ball at rest then reuses its last detection while its
+image does not change.
+
+For the black ball, the background-subtraction search keeps a memory. Since there is one black ball, a ball
+at rest is held at its place while its own pixels are unchanged, and a detection far from it must persist
+over consecutive frames. On the tripod layout, where the ball lies next to a pocket, its centre is $0.6$~cm from the tape.
+
+\section{Tracker repairs and rules against clutter}
+\label{app:tracker}
+
+The association of Sec.~\ref{sec:tracking} is greedy and local, and a player's hand or cue over the table
+produces detections that it cannot tell from balls. Each rule below was added for a failure seen on video.
+
+\begin{itemize}
+  \item Among balls at rest a few centimetres apart, one wrong circle between two of
+        them on a single frame makes a track jump, or two tracks exchange their balls. If the place of a
+        resting ball is taken again within $0.25$~s, at rest and within $1$~cm, by its own track or by a
+        resting neighbour's, the jump is undone or the two tracks are exchanged back. A ball that was really
+        knocked away cannot be back at rest within $1$~cm (five times the noise of the detector) a quarter
+        of a second later. On the match this
+        return-to-rest repair undoes $1\,167$ jumps and 14 exchanges and removes 954 false events.
+  \item When the cue tip covers a resting ball, its track can be
+        pulled onto the cue. The ball is recognised afterwards when the line of a new track of the same
+        colour passes back through the rest position. On the development video this recovers one of eight
+        scored shots.
+  \item A ball hidden for longer than the tracker waits is joined to its new track
+        when the straight path, unfolded at the cushions, leads there, the speed has only decreased, the
+        path crosses no pocket, and exactly one track qualifies.
+  \item The score of a detection is the fraction of its circle outline that is
+        present in the image. Detections on a hand typically score $0.32$--$0.41$; a detection under $0.42$ is kept
+        only where a confirmed track expects its ball, and can neither start a track nor cause a jump. On
+        the validation video, where we labelled the cue-ball detections, this floor separates $94.5\,\%$ of
+        the false ones from all but $0.3\,\%$ of the real ones.
+  \item There is one cue ball. Among the cue-ball detections of a frame, the most probable one is kept. The cost
+        to minimise adds the logarithm of how much more likely its outline score is on a hand than on the
+        ball, fitted on the labelled validation video, and $d^2/2$, which is minus the logarithm of the
+        Gaussian density of the prediction of the cue track. The cue track may also take a ``yellow'' detection, because the struck white ball, when
+        blurred, is often read as yellow.
+  \item A track takes detections of its own colour (the cue track excepted, as said above).
+        A track that has just restarted, or has no detection for the moment, takes a detection only within
+        the distance that a fast ball covers in the time elapsed, after the confident tracks have been
+        served, and a track without a detection stops at the cushion line except in a pocket mouth. A detection within
+        $1.5$~cm of a ball at rest goes to that ball first. This radius covers the $12$~mm between the two
+        solutions of the circle fit of an elongated ball (Sec.~\ref{sec:res-detection}).
+\end{itemize}
+
+\noindent
+The last three items raise the scored shots of the Dec.~2 shot video used for the physics measurements
+(Table~\ref{tab:data}) from 11 to 18 and those of the development video from 8 to 9, with every previously scored shot kept (validation video:
+Sec.~\ref{sec:res-tracking}).
+
+\section{Physical parameters}
+\label{app:physics}
+
+Table~\ref{tab:physics} lists the values used for every forecast of this report, and what we measured.
+
+\begin{table}[h]
+  \centering\small
+  \begin{tabular}{@{}lccl@{}}
+    \toprule
+    Parameter & used & measured, Dec.~2 & measured on \\
+    \midrule
+    rolling friction $\mu_r$            & 0.0096 & 0.0094 (0.0090--0.0101) & 32 rolls to rest \\
+    sliding friction $\mu_s$            & 0.20   & 0.27 (0.20--0.35)       & 8 slides after a collision \\
+    cushion restitution $e_c$           & 0.70   & 0.80 (0.75--0.90)       & 19 bounces of 11 shots \\
+    cushion friction $f_c$              & 0.70   & 0.35 (0.30--0.40)       & the same bounces \\
+    ball--ball restitution $e_b$        & 0.95   & --                      & no usable hit between object balls \\
+    effective mass ratio $m$ (cue ball)   & 1.0    & see text                & 8 cue-to-object hits \\
+    \bottomrule
+  \end{tabular}
+  \caption{Physical parameters of the simulation. The values used for $\mu_r$, $e_c$ and $f_c$ were measured
+  on the development video of Nov.~10; $\mu_s$ and $e_b$ are the simulator's defaults. In parentheses, the
+  $95\,\%$ bootstrap interval of each measurement (for the cushions, resampling the shots).}
+  \label{tab:physics}
+\end{table}
+
+For the rolling friction, a ball that rolls freely over a distance $d$ from a speed $v_0$ until it stops
+gives $\mu_r = v_0^2 / (2 g d)$. On 32 rolls $\mu_r = 0.0094$, the same for the cue ball and the object
+balls, and close to the $0.0096$ measured three weeks earlier from the deceleration of rolling balls.
+For the cushions, the grid search of Sec.~\ref{sec:forecast} gives $(e_c, f_c) = (0.80, 0.35)$ on 19
+clean bounces; leaving out one shot at a time picks $e_c$ between $0.80$ and $0.90$ and $f_c$ between $0.30$ and
+$0.35$.
+
+Collisions need more care. A ball that leaves a collision without spin slides, loses speed, and rolls once
+its speed has fallen to $5/7$ of the initial one (the angular momentum about the point of contact with the cloth is conserved); reading its speed a tenth of a second after the hit
+therefore underestimates it. We fit the slide and the roll together. After a cue-ball hit, the object ball
+leaves at $0.75$ of the cue ball's speed along the line of centres (8 hits, independent of speed and of the
+cut angle), and the slide gives $\mu_s = 0.27$. One quantity cannot be obtained from these videos. A ball at rest hit head-on by a ball $m$ times as heavy,
+with a restitution $e$, leaves at $m(1 + e)/(1 + m)$ of the incoming speed. For equal masses and a
+restitution of $0.95$ the object ball would leave at $0.975$ of the incoming speed, and at $0.88$ with the
+mass ratio expected from the diameters, $(47.6/50.8)^3 = 0.823$. The measured $0.75$ needs either a lighter
+cue ball or a lower restitution, and one number cannot separate the two; the balls were not weighed.
+
+These measurements are not the values used for the forecasts. A measured value is a parameter of the
+simulator's model, fitted on one kind of event taken alone (a roll, a
+bounce or a collision), and that model is not exact for our table. Such a value absorbs what the model leaves
+out, so it need not be the best one when all the parameters act together over a whole shot. We therefore
+chose between sets of values by the forecast error on the
+validation video, and not by the agreement of each parameter with its measurement.
+
+The simulator gives all balls the same mass. We imitate a lighter cue ball by lowering the restitution of
+its collisions, so that the object ball leaves at the speed that a mass ratio $m$ would give; $m = 1$ is the
+plain simulator, and the earlier values had $m = 0.823$.
+With the values measured on Dec.~2, method A is \emph{worse} than with the earlier ones ($36$ against
+$26$~cm at $N = 32$, 12 shots). The cause is the collision. Making the simulated object ball leave at $0.75$
+needs $m = 0.66$ (found by running the simulator), with which the simulated cue ball follows
+at $0.43$ of the incoming speed where the real one keeps $0.13$ to $0.20$. The measured frictions and
+cushions do not help either. With that same mass ratio and the
+earlier values for the rest, the error is $29$~cm. Table~\ref{tab:massratio} varies the mass ratio alone,
+the others at their earlier values.
+Equal masses give the lowest error at $N = 32$ (9 shots better and 2 worse than with $0.823$);
+after one second, and for method B at every $N$, the differences are not significant. We therefore used the
+earlier values with equal masses for the final runs, and changed nothing else, because with 12 shots, tuning several
+parameters at once would fit the validation video rather than the table. This choice contradicts the measured $0.75$; a likely reason is that
+method A underestimates the speed of the cue ball at the hit, which the higher transfer compensates.
+
+\begin{table}[h]
+  \centering\small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    mass ratio & $N = 8$ & $N = 32$ & $N = 96$ & $N = 192$ \\
+    \midrule
+    1.0    & 35.7 & \textbf{16.5} & 19.4 & 13.4 \\
+    0.9    & 39.0 & 20.7 & 22.4 & 13.7 \\
+    0.823  & 41.4 & 25.6 & 18.3 & \phantom{0}9.7 \\
+    0.74   & 41.4 & 24.8 & 15.7 & \phantom{0}9.6 \\
+    0.658  & 44.6 & 29.1 & 17.8 & 10.5 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Method A on 12 shots of the validation video. Median error on the final positions (cm) for five
+  values of the mass ratio of the cue ball in the simulator, from equal masses to the effective ratio
+  ($0.658$) through the ratio expected from the diameters ($0.823$). These runs use 12 shots, selected by checking their
+  tracks by eye before any forecast was made, and predate the last tracker rules, so the numbers are not
+  those of Table~\ref{tab:forecast}.}
+  \label{tab:massratio}
+\end{table}
+
+
+
+\section{Forecast numbers}
+\label{app:examples}
+
+Table~\ref{tab:forecast} gives the numbers behind Fig.~\ref{fig:frames}.
+
+\begin{table}[!ht]
+  \centering\small
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    & & \multicolumn{4}{c}{frames seen $N$ (time after the strike)} & \\
+    \cmidrule(lr){3-6}
+    Video & Method & 8 ($0.13$~s) & 32 ($0.53$~s) & 96 ($1.6$~s) & 192 ($3.2$~s) & static \\
+    \midrule
+    Validation, 20 shots & A, from the strike        & 35.8 & 21.7 & 15.8 & 11.0 & 61.2 \\
+                         & B, from the tracked state & 38.0 & 25.5 & 10.9 & \phantom{0}3.1 & \\
+    Match, 40 shots      & A, from the strike        & 42.7 & 37.0 & 30.3 & 23.2 & 58.6 \\
+                         & B, from the tracked state & 41.6 & 30.1 & 16.1 & \phantom{0}4.7 & \\
+    \bottomrule
+  \end{tabular}
+  \caption{Error on the final positions (cm). For each shot we take the mean over the balls that moved, then
+  the median over shots. ``Static'' is the forecast that nothing moves, scored in the same way by the distance travelled.}
+  \label{tab:forecast}
+\end{table}

@@ -1,0 +1,23 @@
+# Tested with Python 3.12 on Windows 11. Install with:
+#   pip install -r requirements.txt
+#   pip install -e .
+# pooltool needs a development build of panda3d, served by panda3d's own package index:
+--extra-index-url https://archive.panda3d.org/
+
+# core (pool package)
+numpy==2.3.5
+opencv-python==5.0.0.93
+scipy==1.18.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+pandas==3.1.1
+matplotlib==3.11.2
+Pillow==13.0.0
+PyYAML==6.0.3
+pooltool-billiards==0.6.0      # physics simulator (https://github.com/ekiefl/pooltool); requires numpy < 2.4
+
+# notebooks and tests
+jupyterlab==4.6.6
+ipykernel==7.4.0
+jupytext==1.19.6
+pytest==9.2.0

@@ -1,0 +1,351 @@
+\section{Method}
+\label{sec:method}
+
+Figure~\ref{fig:pipeline} shows the chain. Detection works in the image; everything after it works in metres
+on the table.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[font=\footnotesize, node distance=4.5mm,
+      box/.style={draw=black!60, rounded corners=2pt, fill=black!4, align=center, inner sep=3.5pt,
+                  minimum height=9.5mm},
+      arr/.style={-{Stealth[length=4.5pt]}, black!70}]
+    \node[box] (v) {video\\frame};
+    \node[box, right=of v] (d) {detection\\{\scriptsize raw pixels}};
+    \node[box, right=of d] (g) {image $\to$ table\\{\scriptsize $(\G\,\Hz)^{-1}$ at $z = \Rb$}};
+    \node[box, right=of g] (t) {tracking\\{\scriptsize Kalman, events}};
+    \node[box, right=of t] (s) {shots\\{\scriptsize strike $\to$ rest}};
+    \node[box, right=of s] (f) {simulation\\{\scriptsize forecast}};
+    \node[box, right=of f] (o) {overlay\\{\scriptsize on the video}};
+    \foreach \a/\b in {v/d,d/g,g/t,t/s,s/f,f/o} \draw[arr] (\a) -- (\b);
+    \node[box, below=5mm of g, xshift=16mm, minimum height=7.5mm, inner xsep=6pt] (c) {camera $\K$, $k_1$ and table pose $\R, \vect{t}$\\[-1pt]
+          {\scriptsize once per camera, per session or video}};
+    \draw[arr] (c.north -| g.south) -- (g.south);
+    \draw[arr] (c.west) -| (d.south);
+    \draw[arr] (c.east) -| (o.south);
+  \end{tikzpicture}
+  \caption{The pipeline. The geometry (bottom) gives the detector the region and the ball size to look for,
+  maps its detections to the table (after undistortion, with the inverse of $\G\,\Hz$), and maps the forecast
+  back to the image.}
+  \label{fig:pipeline}
+\end{figure}
+
+An \emph{image} point is a pixel $(u, v)$ of the raw, distorted video frame. A \emph{table} point is
+$(x, y, z)$ in metres. The origin is the corner where two cushion-nose lines meet, $x$ runs along the long
+cushion, $y$ along the short one, $z$ points up and $z = 0$ is the cloth. The playing area is
+$[0, L] \times [0, W]$. A ball of radius $\Rb$ has its centre at $z = \Rb$
+($25.4$~mm for the object balls, $23.8$~mm for the cue ball).
+
+% ------------------------------------------------------------------------------------------------
+\subsection{Geometry: from pixels to metres on the table}
+\label{sec:geometry}
+
+The camera is a pinhole with intrinsic matrix $\K$ and radial distortion, calibrated once, in the video mode used for filming, from a checkerboard filmed with the phone in motion
+\citep{zhang2000flexible}. A single radial coefficient $k_1$ is enough, because the phone already corrects its ultra-wide lens
+(Appendix~\ref{app:calibration}). The geometry below is written for undistorted pixels; distortion is applied
+or removed at the ends.
+
+The map between a plane and its image is a homography, a $3 \times 3$ matrix estimated from four or more
+point pairs. We implemented the normalised direct linear transform \citep{hartley2004multiple}. Each pair
+gives two linear equations in the nine entries, the points are first centred and scaled to a mean distance of
+$\sqrt{2}$, and the solution is the right singular vector with the smallest singular value. Such a homography
+is exact only for the plane it was fitted to, which is not enough to place the balls. Seen along a line of sight that makes an angle $\theta$ with the
+vertical, a point at a height $h$ above that plane is imaged where a point of the plane displaced by
+\begin{equation}
+  \Delta = h \tan\theta
+  \label{eq:parallax}
+\end{equation}
+away from the camera would be (Fig.~\ref{fig:geometry}, left). For a ball centre above the cloth, $h = \Rb$
+and $\Delta = 2.5$~cm at $\theta = 45^\circ$. A homography fitted to the cushion noses, the natural
+reference since they are the visible straight lines, is exact at $\hn = 35$~mm. Ball centres are $9.6$~mm
+\emph{below} it and are shifted towards the camera. No single homography places the cloth, the cushions and
+the balls correctly at once, and the shift changes across the table with $\theta$.
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[c]{0.36\linewidth}
+    \centering
+    \begin{tikzpicture}[font=\footnotesize, scale=0.92]
+      \draw[black!60, line width=0.8pt] (-0.3,0) -- (4.9,0);
+      \node[anchor=south west, black!70, inner sep=1.5pt] at (-0.3,0.02) {cloth};
+      \coordinate (C) at (0.2,2.6);
+      \coordinate (B) at (3.0,0.42);
+      \fill (C) circle (1.6pt) node[above] {camera};
+      \draw[black!50] (3.0,0.42) circle (0.42);
+      \fill[red!70!black] (B) circle (1.3pt);
+      \draw[densely dashed, black!70] (C) -- ($(C)!1.193!(B)$) coordinate (P);
+      \fill[blue!70!black] (P) circle (1.3pt);
+      \draw[black!60] (3.0,0) -- (3.0,0.42);
+      \node[anchor=east, inner sep=1.5pt] at (3.0,0.2) {$\Rb$};
+      \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}] (3.0,-0.2) -- (P |- 0,-0.2);
+      \node[anchor=north] at (3.3,-0.24) {$\Delta = \Rb\tan\theta$};
+      \draw[black!50] (0.2,2.6) -- (0.2,1.7);
+      \draw[black!60] (0.2,2.0) arc (-90:-37.9:0.6);
+      \node at (0.56,1.82) {$\theta$};
+    \end{tikzpicture}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.62\linewidth}
+    \centering
+    \includegraphics[width=0.93\linewidth]{session_pose.jpg}
+  \end{minipage}
+  \caption{Left: a ball centre (red) mapped with the homography of the cloth lands where the line of sight
+  meets the cloth (blue). Right: the four cushion-nose lines fitted by RANSAC, their intersections
+  C0--C3, and the grid of the table frame projected back with the estimated pose.}
+  \label{fig:geometry}
+\end{figure}
+
+With a calibrated camera we estimate instead the \emph{pose} of the table, a rotation
+$\R = [\vect{r}_1\ \vect{r}_2\ \vect{r}_3]$ and a translation $\vect{t}$ such that a table point $\vect{X}$
+projects to $\K(\R\vect{X} + \vect{t})$. For a point at a fixed height $z$,
+\begin{equation}
+  \lambda \begin{pmatrix} u \\ v \\ 1 \end{pmatrix}
+  = \K \left( x\,\vect{r}_1 + y\,\vect{r}_2 + z\,\vect{r}_3 + \vect{t} \right)
+  = \underbrace{\K \left[\, \vect{r}_1 \;\; \vect{r}_2 \;\; z\,\vect{r}_3 + \vect{t} \,\right]}_{\Hz}
+    \begin{pmatrix} x \\ y \\ 1 \end{pmatrix},
+  \label{eq:hz}
+\end{equation}
+so every height has its own homography $\Hz$, all derived from one pose. A detected ball centre, once
+undistorted, is mapped with $\mathbf{H}_{\Rb}^{-1}$ using the radius of \emph{that} ball, the cushion noses
+with $\mathbf{H}_{\hn}$, the cloth with $\mathbf{H}_0$. The same pose gives the radius of a ball in pixels at
+any place, $f\,\Rb / Z$ with $Z$ the depth of its centre, which the detector uses as a size filter, and the
+mask of the playing surface.
+
+The pose is estimated from the four corners of the playing area, defined as the intersections of the four
+cushion-nose lines, at their measured height $z = \hn$ (Fig.~\ref{fig:geometry}, right).
+\begin{enumerate}
+  \item Edge points are found on each nose. The four longest sides of the convex hull of the blue pixels
+        give rough lines, which are the back edges of the cushions, since the cushions are covered with the
+        same cloth. Along each one, a short intensity profile across the line is
+        searched for the step that marks the nose.
+  \item A line is fitted to the edge points of each cushion by our own RANSAC
+        \citep{fischler1981ransac}. Two random points define a candidate, the points within a pixel
+        tolerance are its inliers, and the candidate with most inliers is refined by total least squares.
+        Points on pocket openings and on balls resting against a cushion are rejected as outliers.
+  \item The corners are the intersections of these lines, and the intersection of two lines is their
+        cross product in homogeneous coordinates, $\vect{c} = \vect{l}_1 \times \vect{l}_2$. The four
+        corners and their table coordinates $(0,0), (L,0), (L,W), (0,W)$ at $z = \hn$ are passed to a
+        planar Perspective-$n$-Point solver \citep{collins2014ippe}, which gives the pose.
+\end{enumerate}
+The camera stays in place during a session, so one pose is kept per session (per video when the camera was
+touched between two videos), computed from the median of the corners over
+a few dozen frames of the empty table.
+
+The tripod is not perfectly rigid, and the image shifts by a few pixels during a recording. Two images of a plane taken from slightly
+different positions are related by a homography $\G$. For each frame we estimate the $\G$ that takes the
+frame on which the pose was fitted to that frame, from ORB features \citep{rublee2011orb} on the table
+matched with RANSAC (moving balls and hands are outliers). A table point then projects with $\G\,\Hz$
+instead of $\Hz$, and an undistorted image point is mapped to the table with $(\G\,\Hz)^{-1}$.
+
+% ------------------------------------------------------------------------------------------------
+\subsection{Detection}
+\label{sec:detection}
+
+Detection runs on the raw frame, never on a top view, because a warp to the table plane stretches each ball two to
+three times along the viewing direction. Only the detected centre is mapped to the table, with
+Eq.~\eqref{eq:hz}.
+
+The detector classifies pixels by colour.
+The pose gives the region of the image where a ball centre can be (the playing area shrunk by one radius, at
+$z = \Rb$), and only the pixels inside it or in a margin around it are examined. The frame is converted to CIELAB, where
+Euclidean distances follow perceived colour differences, and the lightness is given a smaller weight so that
+shading and highlights count less than hue. The five pixel classes are cloth, red, yellow, black and
+white. Each is described by reference shades taken from 68 small patches cut from frames of our tape-measured
+layouts. The pixels of a patch are clustered by k-means \citep{lloyd1982kmeans} into a few shades of
+its class. A pixel takes the class of the nearest shade, and is kept only if that shade is close enough and
+clearly closer than the nearest shade of any other class. The lighting changes between sessions and during a
+day, so the cloth shades are refreshed on every frame by k-means on the blue pixels of that frame;
+dark-blue ball shadows then count as cloth and do not merge with the balls.
+
+Balls are then found as circles.
+For each ball class, the connected components of its pixels are found. Around each component, the outline of the component and the edges
+of a Canny detector \citep{canny1986computational} near it vote in a circular Hough transform
+\citep{duda1972hough} for radii close to the radius expected at that place
+(Sec.~\ref{sec:geometry}). Every peak of the accumulator is a candidate, so two touching balls
+give two circles. The \emph{score} of a candidate is its share of the votes, that is, the fraction of its
+outline present in the image. Candidates are accepted from the best down if the score passes a threshold,
+the radius is close to the expected one, and the circle does not overlap an accepted one.
+A red or yellow candidate keeps the class of its component. A white or black one is classified again from
+the colour inside its disc, so that the lamp's
+highlight does not turn a yellow ball into the cue ball. The final centre comes from a robust least-squares
+circle fitted to the outline points close to the Hough circle.
+
+The colour detector also fires on skin, sleeves and the cue. A second detector that does not rely on colour
+tells balls from the rest. It is a small Faster R-CNN \citep{ren2015faster} with a single class, ``ball'', trained
+from scratch, with five convolution layers, anchor boxes that are small and close to a square, and $0.95$
+million parameters, so that it runs on a laptop without a graphics card. It was trained in three stages, each
+starting from the previous one. The first uses three public sets of pool-ball photographs\footnote{Billiard Pool (ipool),
+        Pool Ball V4 (L.~Wijaya) and billiard balls 2 (Ball Vision), from Roboflow Universe
+        (\url{https://universe.roboflow.com}), under the CC~BY~4.0 licence. The repository gives the
+        versions and the links.},
+$14\,738$ training images with all their ball labels merged into one class. The second teaches touching
+balls, with 240 images rendered with the simulator's viewer in which one ball hides part of another. The
+third uses 741 frames of our table with a person playing, so with hands and cue in view, labelled by
+correcting the boxes proposed by the network of the second stage. The images of the last two stages are
+mixed with public ones.
+In the pipeline the network sees the table region resized so that a ball has a radius of about 13 pixels,
+and boxes with a score above $0.3$ are kept. Both values were chosen on 60 frames of the development video
+checked by hand (Sec.~\ref{sec:res-detection}). With larger balls in its input the network missed touching
+balls more often, and with smaller ones it missed a ball in a pocket mouth.
+
+A full search of a $4$K frame takes about five seconds, almost all of it spent classifying pixels. Three measures bring this down, and the first two do not change what the detector computes. (i)~The detector runs
+in windows around the position predicted for each ball and around places where consecutive frames differ;
+its filters are local, so a ball well inside a window is found exactly as in a full search.
+(ii)~The nearest shade is read from a table built once on small cubes of colour space, which gives exactly
+the same classes as the nearest-neighbour search.
+(iii)~The network serves as a guide. A window search must fall back on a full search when a ball may have
+been missed, and most of these alarms come from the player's hand and cue. The boxes of the network replace these full searches. Every position and every class still comes from
+the colour detector; a network box is several pixels coarse.
+
+In daylight the black ball has the lightness of the dark-blue shadows, and in the jaws of a pocket it
+merges with the pocket. On the match, filmed in daylight, it is therefore found by background subtraction
+against the empty table of the session. The search keeps the pixels that changed, are dark and are not blue, applies a disc matched filter
+of the expected radius, and fits a RANSAC circle on the outline. Figure~\ref{fig:clutter} shows how the two detectors, this search and
+the rules of the tracker (Section~\ref{sec:tracking}) work together.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/clutter_diagram}
+  \caption{How the detectors and the rules work together to keep balls and reject the player's hands and
+  cue. Top: the three searches of a frame (the black-ball search, dashed, on the match only). Bottom: the rules
+  applied on the table, in order, with what each of them removes.}
+  \label{fig:clutter}
+\end{figure}
+
+% ------------------------------------------------------------------------------------------------
+\subsection{Tracking, events and shots}
+\label{sec:tracking}
+
+Tracking is done in table metres at the ball-centre height, where ``constant velocity'' is a physical
+statement; in pixels, perspective makes a uniformly rolling ball accelerate.
+
+The detector gives positions that are noisy by about $2$~mm, a few of them false, and it misses a ball
+whenever a hand or the cue hides it. The stages that follow need to know which detection belongs to which
+ball, the velocity of each ball, and where it should be on the next frame. We use one Kalman filter
+\citep{kalman1960new} per ball. It describes what is known about a ball by a Gaussian, with a mean
+$\vect{s} = (x, y, v_x, v_y)^\top$, the state, and a covariance $\mathbf{P}$, and on each frame it predicts
+this Gaussian with a model of the motion, then corrects it with the detection.
+
+The model says that a ball keeps its velocity between two frames, apart from an unknown acceleration
+$\vect{a}$ of standard deviation $\sigma_a$ on each axis, and that the
+detector measures the position $\vect{z}$ with a noise $\vect{w}$ of standard deviation $\sigma_z$:
+\begin{equation}
+  \vect{s}_{k+1} = \mathbf{F}\vect{s}_k + \mathbf{B}\vect{a}, \qquad
+  \vect{z}_k = \mathbf{H}\vect{s}_k + \vect{w}, \qquad
+  \mathbf{F} = \begin{pmatrix} \mathbf{I} & \Delta t\,\mathbf{I} \\ \mathbf{0} & \mathbf{I} \end{pmatrix}, \quad
+  \mathbf{B} = \begin{pmatrix} \tfrac{\Delta t^2}{2}\,\mathbf{I} \\[2pt] \Delta t\,\mathbf{I} \end{pmatrix}, \quad
+  \mathbf{H} = \begin{pmatrix} \mathbf{I} & \mathbf{0} \end{pmatrix}.
+\end{equation}
+The prediction moves the mean in a straight line and lets the covariance grow:
+\begin{equation}
+  \vect{s}^- = \mathbf{F}\vect{s}, \qquad
+  \mathbf{P}^- = \mathbf{F}\mathbf{P}\mathbf{F}^\top + \mathbf{Q}, \qquad
+  \mathbf{Q} = \sigma_a^2\,\mathbf{B}\mathbf{B}^\top
+             = \sigma_a^2 \begin{pmatrix} \tfrac{\Delta t^4}{4}\mathbf{I} & \tfrac{\Delta t^3}{2}\mathbf{I} \\[2pt]
+                                          \tfrac{\Delta t^3}{2}\mathbf{I} & \Delta t^2\,\mathbf{I} \end{pmatrix}.
+\end{equation}
+The innovation $\vect{\nu}$, the difference between the detection and the predicted position, has a
+covariance $\mathbf{S}$, and the correction moves the state by a fraction $\mathbf{K}_g$ of it, the gain:
+\begin{equation}
+\begin{aligned}
+  \vect{\nu} &= \vect{z} - \mathbf{H}\vect{s}^-, &\quad
+  \mathbf{S} &= \mathbf{H}\mathbf{P}^-\mathbf{H}^\top + \sigma_z^2\,\mathbf{I}, &\quad
+  \mathbf{K}_g &= \mathbf{P}^-\mathbf{H}^\top\mathbf{S}^{-1}, \\
+  \vect{s} &= \vect{s}^- + \mathbf{K}_g\vect{\nu}, &\quad
+  \mathbf{P} &= (\mathbf{I} - \mathbf{K}_g\mathbf{H})\,\mathbf{P}^-.
+\end{aligned}
+\end{equation}
+The gain weights the prediction and the detection by the inverse of their variances. The velocity is
+never measured; it is corrected through the terms of $\mathbf{P}^-$ that link position and velocity. On a
+frame where the ball has no detection only the prediction is applied, and the uncertainty grows until the
+ball is seen again.
+
+This model suits a pool ball. Between two events a ball moves in a straight line, and rolling friction,
+about $0.1$~m/s$^2$, displaces it by $14~\mu$m during one frame, far below the noise of the detector. We set
+$\sigma_z = 2$~mm, the scatter measured on balls at rest, and $\sigma_a = 0.3$~m/s$^2$, a few times the
+deceleration of a rolling ball. After about twenty frames the filter knows the position to $1.0$~mm and the
+velocity to $0.013$~m/s, where the difference of two consecutive detections would give
+$\sqrt{2}\,\sigma_z / \Delta t = 0.17$~m/s, the speed of a slow ball.
+
+The filter also decides which detection goes to which track. If a detection really is the predicted ball,
+$d^2 = \vect{\nu}^\top\mathbf{S}^{-1}\vect{\nu}$ follows a chi-square law with two degrees of freedom, so the
+gate $d^2 < 13.8$ keeps $99.9\,\%$ of the true matches \citep{barshalom2001estimation}. Pairs inside the gate
+are sorted by $d^2$ and accepted greedily. A detection left alone starts a tentative track, confirmed after
+a few detections. A confirmed track is dropped after one second without a detection, when its gate has
+grown to about ten centimetres and would accept the detections of other balls.
+
+Events are found where the model breaks.
+A strike, a collision or a cushion bounce changes a velocity within one frame, so the next detection falls
+outside the gate while staying within physical reach of the ball. Such a pair is a \emph{jump}, and the filter
+restarts at the detection. For each jump, a straight line is fitted to the detections before it and another
+to those after; the event is placed where the two lines meet, which gives a time between frames, and it is
+named from its context: \emph{start} (the ball was at rest), \emph{collision} (the centre of another ball is
+about one ball diameter away), \emph{cushion} (the centre is at the distance from a nose line at which a ball touches it). A track
+that ends while its ball moves into a pocket mouth is a \emph{pocket} event. Figure~\ref{fig:tracking} shows
+one shot.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{tracking_shot.pdf}
+  \caption{One shot of the validation video. Left: detections of the three balls that moved, mapped to the
+  table (dots; hollow circles are the rest positions before the strike), and the events found. The cue ball
+  hits a yellow ball, which hits a second one; the second is potted in the far right corner. Right: the
+  tracked speeds; vertical lines are the events. After the strike the cue ball slides, then rolls.}
+  \label{fig:tracking}
+\end{figure}
+
+A shot is the interval from a strike until every ball is at rest or potted. A track is taken as a ball if it
+lives at least two seconds, is detected on at least half of its frames, and has a network box on the
+majority of its detections; tracks on a hand or on the cue are shorter and flicker. This is not sufficient
+when a player leans over the table, and physical rules do the rest (Fig.~\ref{fig:clutter}, bottom;
+Appendix~\ref{app:tracker}). A shot starts from rest, so a strike is accepted only for a track that was at
+rest before it and then moves away in a straight line for a quarter of a second. At rest means that nine
+detections out of ten lie within $8$~mm of their median; a resting ball gives at most $6.5$~mm and a track
+on a hand $18$~mm or more. A ball keeps its motion, so a track that jumps onto a stray detection is put
+back, and a track that ends is joined to a later one of the same colour if its straight path, unfolded at
+the cushions, leads there. There is one cue ball and a ball cannot teleport, so only the best cue-ball
+detection of a frame is kept, and a restarted track takes a detection only within the distance a ball can
+travel in the time elapsed. These rules look past the strike and use the whole recording, which is why
+shots are identified on the recorded video and not while it plays.
+
+% ------------------------------------------------------------------------------------------------
+\subsection{Simulation and forecast}
+\label{sec:forecast}
+
+The simulator is pooltool \citep{kiefl2024pooltool}. It is given our
+table (playing area, cushion height, six pockets), the balls, with one radius and one mass for all, and the
+physical parameters of Table~\ref{tab:physics}. The rolling friction and the two cushion parameters come from our own tracks. A
+freely rolling ball decelerates at $a = \mu_r g$, measured by a line fit of the tracked speed against time.
+Each tracked cushion bounce is replayed in the simulator with its measured incoming velocity, and the
+restitution and friction of the cushion are chosen on a grid to match the measured outgoing speed and angle.
+Appendix~\ref{app:physics} gives the measurements and how the values were set.
+
+The strike, the struck ball and the rest positions before the strike are those of the shot identified above.
+Beyond them, a forecast after $N$ frames uses only the detections of the first $N$ frames after that strike.
+The forecast is computed for twelve values of $N$ from 2 to 192 frames (Fig.~\ref{fig:frames}); the text
+quotes $N = 8$, $32$, $96$ and $192$, that is $0.13$, $0.53$, $1.6$ and $3.2$~s after the strike.
+We compare two methods.
+\begin{itemize}
+  \item \emph{Method A} starts from the strike. The shot is estimated and the whole shot is simulated from
+        there, every other ball starting at its rest position. Before the first collision the struck ball
+        is only seen moving in a straight line, so the shot is the line fit of its positions (speed and
+        direction), and its spin cannot be observed. Once a collision is in the data, speed, direction and
+        two spin components are fitted by the Nelder--Mead method \citep{nelder1965simplex} so that the
+        simulated trajectories of all balls match the detections seen so far.
+  \item \emph{Method B} starts from the tracked state. The simulation begins at frame $N$ with the tracked
+        position and velocity of every ball still on the table. Until the first collision it is the same
+        forecast as method A.
+\end{itemize}
+Method A answers the question of the project. Method B has less and less to predict as $N$ grows; it
+measures how good the simulation is once the motion is known.
+
+To score a forecast, each ball is compared with what the tracker saw.
+For a ball with a tracked rest position the error is the distance between the forecast and that
+position (if the
+forecast pots that ball, its forecast position is the mouth of that pocket). A ball
+potted in the forecast or in reality is also scored by whether the pocket is the right one, and a ball
+already seen dropping into a pocket when the forecast is made, or lost by the tracker, is not scored. The error of a shot is the mean
+over the balls that moved, and we report the median over shots. The error after an event is, for each ball,
+the distance between its simulated and tracked positions $0.1$ to $0.2$~s after each of its own real events,
+at equal time, once the ball has left the contact. A simulated path is drawn on the video by
+projecting it with $\G\,\Hz$ at the height of the ball centre and applying the lens distortion
+(Fig.~\ref{fig:teaser}).

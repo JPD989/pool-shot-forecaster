@@ -1,0 +1,30 @@
+# The table and the balls (metres).
+playing_area:            # cushion nose to cushion nose
+  length: 2.15           # tape, measured twice
+  width: 1.02            # tape, measured twice
+  diagonal: 2.3797       # tape; equals sqrt(L^2 + W^2): the playing area is a rectangle
+  # Not a standard American size (those are 2:1); L/W = 2.11.
+cushion_nose_height: 0.035  # ruler; WPA spec 63.5% of 57.15 mm = 36.3 mm. = 0.69 D for our 50.8 mm balls
+balls:
+  red_yellow_set:          # small English-style set, used on our American table
+    object_ball_diameter: 0.0508  # 2" (red, yellow, black); official value (ruler read ~50 mm)
+    cue_ball_diameter: 0.0476     # 1 7/8"; official value (ruler read ~45 mm)
+pockets:                 # read by src/pool/table.py
+  # The simulator's standard pocket (pooltool 0.6.0, PocketTableSpecs) placed on our playing area: every corner
+  # pocket symmetric about its corner, both side pockets centred at x = L / 2. Mouth = jaw point to jaw point,
+  # straight, where a jaw point is where the cushion nose stops being straight and starts curving into the
+  # pocket (pooltool's corner_pocket_width 0.118 m and side_pocket_width 0.137 m, measured at the straight jaw
+  # faces, plus the rounding of the jaws: see src/pool/table.py). Names: C0 near-left (origin), C1 near-right,
+  # C2 far-right, C3 far-left, S-near / S-far the side pockets; "near" = camera side (y = 0).
+  corner_mouth_width: 0.12869587056579762   # 0.1287 m
+  side_mouth_width: 0.15103253846249992     # 0.1510 m
+  diameter: 0.10         # the hole (tape); not read by the code: pooltool's capture circles decide when a ball
+                         # drops (simulation.make_table)
+# Table frame: origin C0 = the corner pocket nearest the camera, at the point where the two cushion-nose lines
+# meet; x along the long cushion (0..L), y along the short cushion (0..W), z up, z = 0 on the cloth.
+table_origin: "C0: near-left corner pocket seen from the near long cushion, where the two cushion-nose lines meet"
+checkerboard:            # camera calibration target
+  image: data/calib/checkerboard_9x6_120px_1920x1080.png
+  inner_corners: [9, 6]  # (columns, rows) = pattern size for cv2.findChessboardCorners
+  square_size: 0.024     # measured on the laptop screen (ruler); 120 px -> 0.2 mm pixel pitch
+  shown_on: 17.3" 1080p laptop screen, full screen (expected 382 mm / 1920 px = 0.199 mm/px -> 23.9 mm squares)

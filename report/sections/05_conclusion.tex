@@ -1,0 +1,14 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+From a phone on a tripod, the system measures ball positions to under a centimetre, follows a full match,
+finds its shots and their events, and draws on the recording a forecast made from a fraction of a second of
+motion after the strike.
+Three points stand out. The geometry had to leave the plane. Mapping each ball at the height of its
+centre, from a calibrated camera and a pose fitted on the cushion lines, roughly halves the error of a single homography. On a real table the hard part of tracking is not the filter but the hands and the cue, and the network's ball score was not enough without
+simple physical rules (a shot starts from rest, a ball keeps its motion, there is one cue ball). The forecast
+from the strike is good until just after a ball's first event and poor after a few, where a tenth of a degree
+decides the outcome, so the limit is in the game more than in the camera.
+
+The next steps follow from the limits of Sec.~\ref{sec:res-forecast}. They are a collision model with unequal balls, measured pocket jaws,
+and a second camera to see the spin of the struck ball.

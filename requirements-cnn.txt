@@ -1,0 +1,6 @@
+# Optional: the ball CNN (pool.cnn), used by scripts/run_pipeline.py when data/models/cnn_finetuned_data5.pt
+# exists (run with --no-cnn without it). CPU builds are enough:
+#   pip install -r requirements-cnn.txt
+--index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+torchvision==0.29.2
