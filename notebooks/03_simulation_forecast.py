@@ -25,9 +25,9 @@
 #    number of frames seen, and error after each event;
 # 5. a forecast drawn on frames of the video.
 #
-# **Course methods.** Least-squares line fits and derivative-free optimisation (Nelder–Mead) of a model
+# **Methods.** Least-squares line fits and derivative-free optimisation (Nelder–Mead) of a model
 # against measurements; the Kalman state of notebook 2 as the initial condition of a simulation; evaluation on
-# a held-out set split by session (lecture on evaluation, weeks 5-6).
+# a held-out set split by session.
 #
 # **Data.** The shipped detections of the validation video (`data/demo/validation_run/`) for the example shot,
 # and the result tables of the two full runs (`data/demo/results/`), made by `scripts/run_pipeline.py` with the

@@ -1,7 +1,7 @@
 """Geometry accuracy against tape-measured ball positions.
 
 The ablation maps one detected ball centre (raw pixel) to the table three ways:
-  naive H (raw)   : week-1 homography of the 4 raw nose corners, raw pixel (nose plane, distorted)
+  naive H (raw)   : plain homography of the 4 raw nose corners, raw pixel (nose plane, distorted)
   + undistortion  : homography of the undistorted corners, undistorted pixel (still the nose plane)
   H_z (z = R)     : calibrated, height-aware: pixel_to_table(uv, cam, pose, z = R_ball)
 """

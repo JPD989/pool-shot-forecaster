@@ -1,7 +1,7 @@
 """Camera calibration (K + lens distortion) from a checkerboard video.
 Command-line tool: scripts/calibrate_camera.py.
 
-Course: week 4, calibration with a known planar object + non-linear minimisation of the reprojection
+Method: calibration with a known planar object + non-linear minimisation of the reprojection
 error (Zhang's method, as in cv2.calibrateCamera). Model: pinhole p ~ K [R | t] X, then radial
 (k1, k2, k3) and tangential (p1, p2) distortion.
 

@@ -25,9 +25,9 @@
 # 5. the accuracy against tape-measured ball positions: naive homography against $H_z$;
 # 6. our from-scratch DLT homography checked against OpenCV.
 #
-# **Course methods.** Pinhole camera, radial distortion and calibration from a reference object (week 4);
-# edges, resampling and bilinear interpolation (week 2); RANSAC line fits, homography DLT with normalisation
-# (week 3); pose from a known planar object, plane homographies (week 4).
+# **Methods.** Pinhole camera, radial distortion and calibration from a reference object; edges, resampling
+# and bilinear interpolation; RANSAC line fits, homography DLT with normalisation; pose from a known planar
+# object, plane homographies.
 #
 # **Data.** Everything is read from `data/demo/` and `data/calib/`: an empty-table frame and a frame of a
 # still layout of 7 balls whose positions were measured with a tape (tripod session 2026-11-10). The frames
@@ -178,14 +178,14 @@ print(f"error with the nose plane: median {100 * np.median(np.linalg.norm(err, a
 
 # %% [markdown]
 # Reading: the ball centres are 9.6 mm below the nose plane, and the camera is only 1.27 m high and looks at
-# the table obliquely, so the nose-plane mapping pushes every ball 1–2 cm away from the camera, more at the
+# the table obliquely, so the nose-plane mapping pulls every ball 1–2 cm towards the camera, more at the
 # far cushion. Mapping at $z = R$ removes this bias by construction.
 #
 # ## 5 · Accuracy against the tape
 # Seven balls of the still layout were measured with a tape from the corner C0. The balls are found with the
 # project's colour detector (notebook 2 explains it), each detection is matched to the tape ball of the same
 # colour nearest to where the pose projects it, and its centre is mapped three ways (`evaluation.ablation`):
-# the **naive homography** of the 4 raw corners (week-1 method: nose plane, distorted pixels), the same after
+# the **naive homography** of the 4 raw corners (nose plane, distorted pixels), the same after
 # **undistortion**, and the calibrated, height-aware $H_z$ at $z = R$ (cue ball: $R_{cue}$). The black ball is
 # not found by colour here (it sits in the shadow of a pocket), and the red touching the cue ball is merged
 # with it on this frame: 5 of the 7 balls are scored.

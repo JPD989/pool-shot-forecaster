@@ -76,7 +76,7 @@ class TablePose:
 
 
 # ---------------------------------------------------------------------------------------------
-# Week 1: naive homography (from scratch). Course: week 3 (DLT, RANSAC), week 4/6 (normalisation).
+# Naive homography (from scratch): normalised DLT, RANSAC line fits.
 # ---------------------------------------------------------------------------------------------
 
 def to_homogeneous(pts: np.ndarray) -> np.ndarray:
@@ -161,7 +161,7 @@ def fit_line_ransac(pts: np.ndarray, threshold: float = 2.0, p_success: float = 
 
     Each round samples s = 2 points, builds the line through them, and counts the points whose
     perpendicular distance is below `threshold` (px). The number of rounds comes from the
-    course formula N = log(1 - p) / log(1 - (1 - e)^s): 17 rounds for p = 0.99, e = 0.5.
+    RANSAC formula N = log(1 - p) / log(1 - (1 - e)^s): 17 rounds for p = 0.99, e = 0.5.
     Returns (line, inlier_mask)."""
     pts = np.asarray(pts, dtype=float)
     rng = np.random.default_rng(0) if rng is None else rng
@@ -213,7 +213,7 @@ def table_corners(length: float, width: float) -> np.ndarray:
 
 
 def homography_from_corners(corners_px: np.ndarray, length: float, width: float) -> np.ndarray:
-    """Week-1 baseline: plain homography H (table (x, y, 1) in metres -> raw pixel) from the
+    """Baseline: plain homography H (table (x, y, 1) in metres -> raw pixel) from the
     4 corners C0..C3 of the playing area, by our own DLT.
 
     Same direction as H_z (table -> image); use np.linalg.inv(H) for image -> table.
@@ -242,7 +242,7 @@ def bilinear_sample(image: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarr
 
 def warp_top_view(image: np.ndarray, H_table_to_img: np.ndarray, length: float, width: float,
                   px_per_m: float = 500.0, margin: float = 0.10) -> np.ndarray:
-    """Top view of the table by inverse warping (course week 2/3): for every output pixel, compute
+    """Top view of the table by inverse warping: for every output pixel, compute
     its table point, map it into the photo with H and sample bilinearly. No holes, unlike
     forward warping.
 
@@ -318,7 +318,7 @@ def snap_to_edge(gray: np.ndarray, p0, p1, outward, polarity: int, n_samples: in
 
 
 # ---------------------------------------------------------------------------------------------
-# Calibrated camera + table pose (week 2). Course: week 4 (pinhole, calibration, H = M A').
+# Calibrated camera + table pose: pinhole model, calibration, plane homography H = M A'.
 # ---------------------------------------------------------------------------------------------
 
 def undistort_px(uv: np.ndarray, cam: CameraModel) -> np.ndarray:

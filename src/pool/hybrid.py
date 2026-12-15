@@ -10,7 +10,7 @@ A CNN box says "a ball is about here" (a few px coarse); `ball_from_box` turns i
 using the colour labels: the OUTLINE of the ball is found from edges, and the colour is read only afterwards,
 inside the fitted circle, to name the class and to refuse what is not a ball (a hand, the cue).
 
-Method (course: week 3 edges, week 1 RANSAC + least squares; week 2 colour spaces)
+Method (edges, RANSAC + least squares, colour spaces)
   1. Crop = the box grown by `grow_radii` expected radii on every side (the ball is then fully inside).
   2. Edges without colour labels: the crop in CIE L*a*b* (Euclidean distance ~ perceived colour), Gaussian
      smoothing, Sobel derivatives of the three channels, and Canny (non-maximum suppression + hysteresis) on
@@ -128,7 +128,7 @@ def fit_circle_ransac(points, r_min, r_max, tol=1.5, n_iter=200, rng=None) -> di
     dict(u, v, r, inliers=bool mask (N,), arc=fraction of the circumference supported by inliers (24 angular
     bins holding >= 2 inliers each, arc_support), n_inliers, rms = RMS geometric distance of the inliers to the circle (px)).
 
-    RANSAC (Fischler & Bolles 1981; course week 1, as geometry.fit_line_ransac for lines):
+    RANSAC (Fischler & Bolles 1981; as geometry.fit_line_ransac for lines):
       * minimal sample: 3 points define one circle (circle_through), rejected if its radius is outside
         [r_min, r_max] (the expected ball size: this also rejects nearly collinear triples, whose circle is huge);
       * consensus: the points within `tol` px of the circle, | |p - c| - r | < tol;

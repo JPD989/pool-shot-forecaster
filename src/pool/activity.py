@@ -4,7 +4,7 @@ Used by pool.pipeline (stage `activity`).
 A 45 min session is ~160,000 frames, but balls roll during only a fraction of it. Detecting only there is the
 cheapest speed-up of all. The test must be much cheaper than the detector, and must never miss a slow ball.
 
-Method (course: week 1 image operations, thresholding; frame differencing = the simplest background model)
+Method (image operations, thresholding; frame differencing = the simplest background model)
   1. Every `step`-th frame (default 6, i.e. 10 samples per second at 60 fps), read IN ORDER through
      pool.io.upright (the session's rotation), downscaled by `scale` (default 1/8: 480 x 270 for 4K) with area
      averaging, which also averages the sensor and compression noise of 64 pixels away.

@@ -8,7 +8,7 @@
 The optional step 6 below finds the black ball at a pocket by background subtraction (pool.pockets). Without
 the `empty` argument, detect() runs steps 1 to 5 only.
 
-Method (course: colour spaces, week 1; edges, week 2; plus k-means clustering and the Hough transform):
+Method (colour spaces, edges, k-means clustering and the Hough transform):
   1. Colour model: for every sample image, k-means (k <= 4) of its Lab pixels gives a few reference shades of
      its class ("train_colours"). Lab is used because Euclidean distances there follow perceived colour;
      L is down-weighted (WEIGHTS) so shading and highlights matter less than hue.

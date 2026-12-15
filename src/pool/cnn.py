@@ -27,7 +27,7 @@ What a Faster R-CNN does (Ren et al. 2015), in four steps
   4. Box head: two fully connected layers on those 5 x 5 x 96 features, then a classifier (ball / background:
      the score) and a second box refinement; NMS again per class.
 We use only the output boxes and scores. The colour detector (pool.detection) stays the source of the class
-and of the sub-pixel centre: a CNN box is a few pixels coarse, i.e. several mm, and the course methods come
+and of the sub-pixel centre: a CNN box is a few pixels coarse, i.e. several mm, and the classical methods come
 first. The CNN only says whether a colour detection is a ball (and not a hand, the cue, a pocket shadow).
 
 torch / torchvision are imported lazily (inside the functions): the rest of the pipeline runs without them.

@@ -26,9 +26,9 @@
 # 5. track repair, ball tracks and events;
 # 6. the shot record that the forecast of notebook 3 starts from.
 #
-# **Course methods.** Colour spaces (Lab), k-means and nearest-neighbour classification, connected components
-# and morphology, Hough voting for circles and least-squares circle fits (weeks 2-3); projective geometry with a
-# calibrated camera (week 4); the Kalman filter, data association with a Mahalanobis gate (week 6).
+# **Methods.** Colour spaces (Lab), k-means and nearest-neighbour classification, connected components and
+# morphology, Hough voting for circles and least-squares circle fits; projective geometry with a calibrated
+# camera; the Kalman filter, data association with a Mahalanobis gate.
 #
 # **Data.** `data/demo/frames/validation_shot_002_f*.jpg`: three JPEG copies of 4K frames of the validation
 # video (everything outside the table blacked out), and `data/demo/validation_run/`: the detections of the

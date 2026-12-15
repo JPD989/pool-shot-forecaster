@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pool-shot-forecaster"
 version = "1.0.0"
-description = "Forecast where every pool ball stops from the first frames after the cue strike (CSC_51073 project)"
+description = "Forecast where every pool ball stops from the first frames after the cue strike"
 readme = "README.txt"
 requires-python = ">=3.10"
 dependencies = [
